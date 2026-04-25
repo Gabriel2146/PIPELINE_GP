@@ -1,0 +1,12 @@
+workflow-aggregator
+pipeline-stage-view
+git
+github
+branch-api
+workflow-multibranch
+docker-workflow
+nodejs
+junit
+warnings-ng
+ws-cleanup
+sonar

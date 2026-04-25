@@ -84,3 +84,79 @@ https://www.youtube.com/watch?v=tW1HO7i9EIM&t=745s
 https://www.codingnepalweb.com/responsive-registration-form-in-html-css/
 
 https://medium.com/@kenaszogara/tutorial-create-simple-login-form-with-reactjs-31965ed3ccfa
+
+## CI/CD con Jenkins + Docker
+
+Se agrego un pipeline orientado a repositorios privados de GitHub/GitLab usando Jenkins en contenedores.
+
+Archivos clave:
+- `Jenkinsfile`
+- `docker-compose.jenkins.yml`
+- `jenkins/Dockerfile`
+- `jenkins/plugins.txt`
+- `jenkins/modules/react-ci.groovy`
+
+### Estrategias aplicadas
+
+1. Division por etapas:
+- Checkout
+- Install Dependencies
+- Parallel Quality Gates
+- Build
+- E2E (opcional)
+- Package Docker Image
+
+2. Pipeline modular y reutilizable:
+- Modulo reusable en `jenkins/modules/react-ci.groovy` con funciones comunes:
+   - `installDependencies()`
+   - `runLint()`
+   - `runUnitTests()`
+   - `runCodeQualityScan()`
+   - `buildApp()`
+   - `runOptionalE2E()`
+
+3. CI por rama:
+- `feature/*`: flujo rapido (lint + tests + build)
+- `main`, `develop`, `release/*`: flujo completo con analisis de calidad, E2E opcional y empaquetado Docker
+
+4. Paralelismo:
+- En `Parallel Quality Gates` se ejecutan en paralelo:
+   - Lint
+   - Unit Tests
+   - SAST/Sonar (en ramas largas)
+
+### Ejecucion local de Jenkins con Docker
+
+1. Levantar Jenkins + Docker-in-Docker:
+    ```bash
+    docker compose -f docker-compose.jenkins.yml up -d --build
+    ```
+
+2. Abrir Jenkins:
+    - URL: `http://localhost:8080`
+
+3. Crear un job `Multibranch Pipeline` apuntando a tu repo privado (GitHub o GitLab).
+
+4. Configurar credenciales del repo privado en Jenkins:
+    - Token/SSH con permisos de lectura.
+
+5. Configurar Webhook en GitHub/GitLab hacia Jenkins para CI por rama.
+
+### Requisitos de calidad incluidos
+
+- Tests automaticos:
+   - `npm run test:ci`
+- Build:
+   - `npm run build`
+- Linter:
+   - `npm run lint`
+- Sonar (opcional):
+   - Se ejecuta si existe `sonar-project.properties`
+- Cypress/Selenium (opcional):
+   - Se ejecuta si se detecta configuracion de Cypress/Selenium
+
+### Scripts de apoyo para CI
+
+Se agregaron en `package.json`:
+- `test:ci`
+- `lint`
